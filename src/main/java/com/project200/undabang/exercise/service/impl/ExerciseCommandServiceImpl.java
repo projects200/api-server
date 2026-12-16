@@ -86,11 +86,7 @@ public class ExerciseCommandServiceImpl implements ExerciseCommandService {
         }
         Exercise exercise = syncService.ownedExercise(member.getMemberId(), exerciseId);
         syncService.requireActive(exercise);
-        // 알려진 본문 시각끼리만 순서를 비교합니다. 과거 시각이 없거나 시각 없는 요청은 기존 CAS를 유지합니다.
-        boolean conflict = request.getEditedAt() != null && exercise.getEditedAt() != null
-                ? request.getEditedAt() <= exercise.getEditedAt()
-                : request.getBaseVersion() != null && request.getBaseVersion() != exercise.getVersion();
-        if (conflict) {
+        if (isStaleEdit(exercise, request)) {
             throw new ExerciseSyncConflictException(exerciseId, exercise.getVersion());
         }
         checkStartEndDate(request.getExerciseStartedAt(), request.getExerciseEndedAt());
@@ -99,6 +95,14 @@ public class ExerciseCommandServiceImpl implements ExerciseCommandService {
         ExerciseIdResponseDto response = new ExerciseIdResponseDto(exerciseId, exercise.getVersion());
         syncService.record(member, request.getEditId(), ExerciseOperation.UPDATE, exerciseId, fingerprint, response);
         return response;
+    }
+
+    private boolean isStaleEdit(Exercise exercise, UpdateExerciseRequestDto request) {
+        boolean clockKnown = request.getEditedAt() != null && exercise.getEditedAt() != null;
+        if (clockKnown) {
+            return request.getEditedAt() <= exercise.getEditedAt();
+        }
+        return request.getBaseVersion() != null && request.getBaseVersion() != exercise.getVersion();
     }
 
     @Override

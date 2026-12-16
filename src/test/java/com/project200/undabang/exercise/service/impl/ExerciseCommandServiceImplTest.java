@@ -150,6 +150,19 @@ class ExerciseCommandServiceImplTest {
     }
 
     @Test
+    void clock_too_far_in_the_future_is_rejected_for_create_and_edit() {
+        long future = System.currentTimeMillis() + 5 * 60 * 1000L + 1;
+        var create = CreateExerciseRequestDto.builder().createRequestId(UUID.randomUUID()).editedAt(future)
+                .exerciseTitle("생성").exerciseStartedAt(START).exerciseEndedAt(START.plusHours(1)).build();
+        var edit = UpdateExerciseRequestDto.builder().editId(UUID.randomUUID()).baseVersion(0L).editedAt(future)
+                .exerciseTitle("편집").exerciseStartedAt(START).exerciseEndedAt(START.plusHours(1)).build();
+
+        assertError(() -> service.createExercise(create), ErrorCode.INVALID_INPUT_VALUE);
+        assertError(() -> service.updateExercise(1L, edit), ErrorCode.INVALID_INPUT_VALUE);
+        verifyNoInteractions(scoreService, receiptRepository);
+    }
+
+    @Test
     void stale_edit_reports_current_version_without_changing_text() {
         exercise.incrementVersion();
         assertThatThrownBy(() -> service.updateExercise(1L, update("덮어쓰기", UUID.randomUUID(), 0L)))

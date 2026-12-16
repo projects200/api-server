@@ -9,6 +9,7 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 @Getter
@@ -94,13 +95,13 @@ public class Exercise {
             LocalDateTime exerciseEndedAt,
             Long editedAt) {
 
-        boolean bodyChanged = !java.util.Objects.equals(this.exerciseTitle, exerciseTitle)
-                || !java.util.Objects.equals(this.exerciseDetail, exerciseDetail)
-                || !java.util.Objects.equals(this.exercisePersonalType, exercisePersonalType)
-                || !java.util.Objects.equals(this.exerciseLocation, exerciseLocation)
-                || !java.util.Objects.equals(this.exerciseStartedAt, exerciseStartedAt)
-                || !java.util.Objects.equals(this.exerciseEndedAt, exerciseEndedAt);
-        if (bodyChanged || (editedAt != null && !java.util.Objects.equals(this.editedAt, editedAt))) {
+        boolean bodyChanged = !Objects.equals(this.exerciseTitle, exerciseTitle)
+                || !Objects.equals(this.exerciseDetail, exerciseDetail)
+                || !Objects.equals(this.exercisePersonalType, exercisePersonalType)
+                || !Objects.equals(this.exerciseLocation, exerciseLocation)
+                || !Objects.equals(this.exerciseStartedAt, exerciseStartedAt)
+                || !Objects.equals(this.exerciseEndedAt, exerciseEndedAt);
+        if (bodyChanged || (editedAt != null && !Objects.equals(this.editedAt, editedAt))) {
             incrementVersion();
         }
         // 시각 없는 실제 본문 변경은 과거 시각을 재사용하지 않습니다. 사진 변경은 이 필드를 건드리지 않습니다.

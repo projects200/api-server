@@ -21,12 +21,15 @@ import java.io.InputStream;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)
 public class ExerciseSyncService {
+    private static final long MAX_CLOCK_SKEW_MILLIS = Duration.ofMinutes(5).toMillis();
+
     private final MemberRepository memberRepository;
     private final ExerciseRepository exerciseRepository;
     private final ExerciseReceiptRepository receiptRepository;
@@ -112,16 +115,22 @@ public class ExerciseSyncService {
     }
 
     public static void validateCreate(UUID createRequestId, Long editedAt) {
-        if (editedAt != null && (editedAt <= 0 || createRequestId == null)) {
+        if (editedAt != null && (editedAt <= 0 || isTooFarInFuture(editedAt) || createRequestId == null)) {
             throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
         }
     }
 
     public static void validateEdit(UUID editId, Long baseVersion, Long editedAt) {
         if ((editId == null) != (baseVersion == null) || (baseVersion != null && baseVersion < 0)
-                || (editedAt != null && (editedAt <= 0 || editId == null || baseVersion == null))) {
+                || (editedAt != null && (editedAt <= 0 || isTooFarInFuture(editedAt)
+                || editId == null || baseVersion == null))) {
             throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
         }
+    }
+
+    private static boolean isTooFarInFuture(long editedAt) {
+        long now = System.currentTimeMillis();
+        return editedAt > now && editedAt - now > MAX_CLOCK_SKEW_MILLIS;
     }
 
     public static void validatePictures(List<MultipartFile> files, UUID requestId, List<UUID> clientImageIds) {

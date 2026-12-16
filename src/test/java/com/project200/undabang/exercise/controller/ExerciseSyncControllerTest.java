@@ -55,7 +55,7 @@ class ExerciseSyncControllerTest extends AbstractRestDocSupport {
                 .andDo(document.document(requestFields(textFields(
                                 fieldWithPath("createRequestId").type(JsonFieldType.STRING).description("불변 생성 UUID. 동일 본문 재시도는 원본 응답 재생"),
                                 fieldWithPath("editedAt").type(JsonFieldType.NUMBER).optional()
-                                        .description("사용자 저장 시 고정한 양수 UTC epoch 밀리초. createRequestId 필수"))),
+                                        .description("사용자 저장 시 고정한 양수 UTC epoch 밀리초. 현재 시각보다 5분 이내이며 createRequestId 필수"))),
                         responseFields(RestDocsUtils.commonResponseFields(
                                 fieldWithPath("data.exerciseId").description("서버 기록 ID"),
                                 fieldWithPath("data.earnedPoints").description("이 생성에서 확정된 실제 점수"),
@@ -75,7 +75,7 @@ class ExerciseSyncControllerTest extends AbstractRestDocSupport {
                                 fieldWithPath("editId").description("불변 편집 UUID"),
                                 fieldWithPath("baseVersion").description("편집 기준 버전. 시각 불명 또는 시각 없는 요청은 일치 필수"),
                                 fieldWithPath("editedAt").type(JsonFieldType.NUMBER).optional()
-                                        .description("양수 UTC epoch 밀리초. 서버 본문 시각보다 엄격히 최신이면 오래된 기준 버전도 허용"))),
+                                        .description("양수 UTC epoch 밀리초. 현재 시각보다 5분 이내이며 서버 본문 시각보다 엄격히 최신이면 오래된 기준 버전도 허용"))),
                         responseFields(mutationFields())));
         verify(service).updateExercise(eq(1L), argThat(dto -> dto.getBaseVersion() == 2L
                 && dto.getEditId().equals(request.getEditId()) && dto.getEditedAt().equals(EDITED_AT)));
