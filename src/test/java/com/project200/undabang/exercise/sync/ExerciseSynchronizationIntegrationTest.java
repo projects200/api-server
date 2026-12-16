@@ -658,7 +658,8 @@ class ExerciseSynchronizationIntegrationTest {
         command(owner, () -> service.updateExercise(id, edit));
         assertError(() -> command(stranger, () -> service.updateExercise(id, edit)), ErrorCode.AUTHORIZATION_DENIED);
         assertError(() -> command(stranger,
-                () -> service.updateExercise(id, clockedUpdate(UUID.randomUUID(), 0L, "타인 최신 시각", Long.MAX_VALUE))),
+                () -> service.updateExercise(id, clockedUpdate(UUID.randomUUID(), 0L, "타인 최신 시각",
+                        System.currentTimeMillis() + 60 * 1000L))),
                 ErrorCode.AUTHORIZATION_DENIED);
         assertThat(transaction(() -> exerciseRepository.findExerciseByExerciseId(stranger, id))).isNull();
         assertThat(snapshot(id).title()).isEqualTo("본인 편집");

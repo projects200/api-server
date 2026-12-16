@@ -163,6 +163,16 @@ class ExerciseCommandServiceImplTest {
     }
 
     @Test
+    void clock_within_allowed_skew_is_accepted_for_create_and_edit() {
+        long future = System.currentTimeMillis() + 60 * 1000L;
+
+        assertThatCode(() -> ExerciseSyncService.validateCreate(UUID.randomUUID(), future))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> ExerciseSyncService.validateEdit(UUID.randomUUID(), 0L, future))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void stale_edit_reports_current_version_without_changing_text() {
         exercise.incrementVersion();
         assertThatThrownBy(() -> service.updateExercise(1L, update("덮어쓰기", UUID.randomUUID(), 0L)))
