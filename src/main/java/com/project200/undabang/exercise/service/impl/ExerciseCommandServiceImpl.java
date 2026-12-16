@@ -78,14 +78,14 @@ public class ExerciseCommandServiceImpl implements ExerciseCommandService {
                 request.getEditedAt(), request.getBaseVersion(), request.getExerciseTitle(), request.getExerciseDetail(),
                 request.getExercisePersonalType(), request.getExerciseLocation(),
                 request.getExerciseStartedAt(), request.getExerciseEndedAt());
+        Exercise exercise = syncService.ownedExercise(member.getMemberId(), exerciseId);
+        ExerciseSyncService.validateEdit(request.getEditId(), request.getBaseVersion(), request.getEditedAt());
         var replay = syncService.replay(member, request.getEditId(), ExerciseOperation.UPDATE,
                 exerciseId, fingerprint, ExerciseIdResponseDto.class);
         if (replay.isPresent()) {
             return replay.get();
         }
-        Exercise exercise = syncService.ownedExercise(member.getMemberId(), exerciseId);
         syncService.requireActive(exercise);
-        ExerciseSyncService.validateEdit(request.getEditId(), request.getBaseVersion(), request.getEditedAt());
         if (isStaleEdit(exercise, request)) {
             throw new ExerciseSyncConflictException(exerciseId, exercise.getVersion());
         }
