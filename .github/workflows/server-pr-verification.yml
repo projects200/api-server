@@ -39,7 +39,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build/ci
-          bash gradlew --no-daemon --console=plain --continue -DrequireIntegrationTests=true \
+          bash gradlew --no-daemon --console=plain --continue -DrequireIntegrationTests=true -Dapi.version=1.40 \
             test jacocoTestReport jacocoTestCoverageVerification asciidoctor \
             2>&1 | tee build/ci/verification-tasks.log
       - name: Upload test and coverage evidence

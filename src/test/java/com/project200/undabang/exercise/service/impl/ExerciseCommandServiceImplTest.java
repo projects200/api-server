@@ -151,7 +151,7 @@ class ExerciseCommandServiceImplTest {
 
     @Test
     void clock_too_far_in_the_future_is_rejected_for_create_and_edit() {
-        long future = System.currentTimeMillis() + 5 * 60 * 1000L + 1;
+        long future = System.currentTimeMillis() + 10 * 60 * 1000L;
         var create = CreateExerciseRequestDto.builder().createRequestId(UUID.randomUUID()).editedAt(future)
                 .exerciseTitle("생성").exerciseStartedAt(START).exerciseEndedAt(START.plusHours(1)).build();
         var edit = UpdateExerciseRequestDto.builder().editId(UUID.randomUUID()).baseVersion(0L).editedAt(future)

@@ -73,7 +73,6 @@ public class ExerciseCommandServiceImpl implements ExerciseCommandService {
     @Override
     @Transactional
     public ExerciseIdResponseDto updateExercise(Long exerciseId, UpdateExerciseRequestDto request) {
-        ExerciseSyncService.validateEdit(request.getEditId(), request.getBaseVersion(), request.getEditedAt());
         Member member = syncService.lockMember(UserContextHolder.getUserId());
         String fingerprint = request.getEditId() == null ? null : syncService.bodyFingerprint(
                 request.getEditedAt(), request.getBaseVersion(), request.getExerciseTitle(), request.getExerciseDetail(),
@@ -86,6 +85,7 @@ public class ExerciseCommandServiceImpl implements ExerciseCommandService {
         }
         Exercise exercise = syncService.ownedExercise(member.getMemberId(), exerciseId);
         syncService.requireActive(exercise);
+        ExerciseSyncService.validateEdit(request.getEditId(), request.getBaseVersion(), request.getEditedAt());
         if (isStaleEdit(exercise, request)) {
             throw new ExerciseSyncConflictException(exerciseId, exercise.getVersion());
         }

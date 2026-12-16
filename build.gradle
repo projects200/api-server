@@ -120,6 +120,9 @@ tasks.named('test') {
 //    systemProperty("spring.profiles.active", System.getProperty("spring.profiles.active", "local"))
     jvmArgs("-javaagent:${configurations.mockitoAgent.asPath}")
     systemProperty 'requireIntegrationTests', System.getProperty('requireIntegrationTests', 'false')
+    if (System.getProperty('api.version') != null) {
+        systemProperty 'api.version', System.getProperty('api.version')
+    }
 
     maxHeapSize = '4g'
 }
