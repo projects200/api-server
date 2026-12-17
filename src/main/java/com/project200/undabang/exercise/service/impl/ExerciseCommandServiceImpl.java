@@ -38,9 +38,10 @@ public class ExerciseCommandServiceImpl implements ExerciseCommandService {
     @Override
     @Transactional
     public CreateExerciseResponseDto createExercise(CreateExerciseRequestDto request) {
+        ExerciseSyncService.validateCreate(request.getCreateRequestId(), request.getEditedAt());
         Member member = syncService.lockMember(UserContextHolder.getUserId());
-        String fingerprint = request.getCreateRequestId() == null ? null : syncService.fingerprint(
-                request.getExerciseTitle(), request.getExerciseDetail(), request.getExercisePersonalType(),
+        String fingerprint = request.getCreateRequestId() == null ? null : syncService.bodyFingerprint(
+                request.getEditedAt(), request.getExerciseTitle(), request.getExerciseDetail(), request.getExercisePersonalType(),
                 request.getExerciseLocation(), request.getExerciseStartedAt(), request.getExerciseEndedAt());
         var replay = syncService.replay(member, request.getCreateRequestId(), ExerciseOperation.CREATE,
                 null, fingerprint, CreateExerciseResponseDto.class);
@@ -72,28 +73,36 @@ public class ExerciseCommandServiceImpl implements ExerciseCommandService {
     @Override
     @Transactional
     public ExerciseIdResponseDto updateExercise(Long exerciseId, UpdateExerciseRequestDto request) {
-        ExerciseSyncService.validateEdit(request.getEditId(), request.getBaseVersion());
         Member member = syncService.lockMember(UserContextHolder.getUserId());
-        String fingerprint = request.getEditId() == null ? null : syncService.fingerprint(
-                request.getBaseVersion(), request.getExerciseTitle(), request.getExerciseDetail(),
+        String fingerprint = request.getEditId() == null ? null : syncService.bodyFingerprint(
+                request.getEditedAt(), request.getBaseVersion(), request.getExerciseTitle(), request.getExerciseDetail(),
                 request.getExercisePersonalType(), request.getExerciseLocation(),
                 request.getExerciseStartedAt(), request.getExerciseEndedAt());
+        Exercise exercise = syncService.ownedExercise(member.getMemberId(), exerciseId);
+        ExerciseSyncService.validateEdit(request.getEditId(), request.getBaseVersion(), request.getEditedAt());
         var replay = syncService.replay(member, request.getEditId(), ExerciseOperation.UPDATE,
                 exerciseId, fingerprint, ExerciseIdResponseDto.class);
         if (replay.isPresent()) {
             return replay.get();
         }
-        Exercise exercise = syncService.ownedExercise(member.getMemberId(), exerciseId);
         syncService.requireActive(exercise);
-        if (request.getBaseVersion() != null && request.getBaseVersion() != exercise.getVersion()) {
+        if (isStaleEdit(exercise, request)) {
             throw new ExerciseSyncConflictException(exerciseId, exercise.getVersion());
         }
         checkStartEndDate(request.getExerciseStartedAt(), request.getExerciseEndedAt());
         exercise.updateExercise(request.getExerciseTitle(), request.getExerciseDetail(), request.getExercisePersonalType(),
-                request.getExerciseLocation(), request.getExerciseStartedAt(), request.getExerciseEndedAt());
+                request.getExerciseLocation(), request.getExerciseStartedAt(), request.getExerciseEndedAt(), request.getEditedAt());
         ExerciseIdResponseDto response = new ExerciseIdResponseDto(exerciseId, exercise.getVersion());
         syncService.record(member, request.getEditId(), ExerciseOperation.UPDATE, exerciseId, fingerprint, response);
         return response;
+    }
+
+    private boolean isStaleEdit(Exercise exercise, UpdateExerciseRequestDto request) {
+        boolean clockKnown = request.getEditedAt() != null && exercise.getEditedAt() != null;
+        if (clockKnown) {
+            return request.getEditedAt() <= exercise.getEditedAt();
+        }
+        return request.getBaseVersion() != null && request.getBaseVersion() != exercise.getVersion();
     }
 
     @Override
